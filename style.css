@@ -1,45 +1,309 @@
-* { box-sizing: border-box; }
-:root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, Arial, sans-serif; }
-html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #030611; color: #f4f7ff; }
-#app { position: relative; width: 100%; height: 100%; overflow: hidden; background: radial-gradient(ellipse at 50% 45%, #101d38 0%, #060b19 48%, #02040b 100%); }
-#scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.topbar { position: absolute; z-index: 3; top: 0; left: 0; right: 0; height: 72px; display: flex; align-items: center; justify-content: space-between; padding: 0 5vw; border-bottom: 1px solid #ffffff12; background: linear-gradient(#050914b8, transparent); }
-.brand { font-size: 13px; letter-spacing: .22em; font-weight: 700; }
-.brand b { color: #79d9ff; }
-.brand-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #62e6c0; margin-right: 10px; box-shadow: 0 0 12px #62e6c0; }
-.status { color: #aab6cc; font-size: 12px; display: flex; align-items: center; gap: 8px; }
-#statusDot { width: 7px; height: 7px; border-radius: 50%; background: #778197; }
-#statusDot.live { background: #56e6a7; box-shadow: 0 0 10px #56e6a7; }
-.hud { position: absolute; z-index: 2; left: 6vw; top: 50%; transform: translateY(-46%); width: min(360px, 38vw); pointer-events: none; }
-.eyebrow { font-size: 10px; letter-spacing: .24em; color: #80dfff; font-weight: 700; }
-h1 { font-size: clamp(30px, 4vw, 54px); line-height: 1.04; letter-spacing: -.045em; margin: 14px 0 10px; }
-#shapeName { color: #aebbd3; font-size: 14px; margin: 0 0 30px; }
-.gesture-help { display: grid; gap: 13px; margin-bottom: 28px; }
-.gesture-help > div { display: flex; align-items: center; gap: 13px; }
-.gesture-icon { width: 38px; height: 38px; border: 1px solid #ffffff25; background: #ffffff09; border-radius: 12px; display: grid; place-items: center; font-size: 19px; }
-.gesture-help b, .gesture-help small { display: block; }
-.gesture-help b { font-size: 12px; font-weight: 600; }
-.gesture-help small { color: #8998b2; font-size: 11px; margin-top: 3px; }
-.actions { display: flex; gap: 9px; pointer-events: auto; flex-wrap: wrap; }
-button { border: 0; border-radius: 8px; padding: 12px 17px; background: #8de5ff; color: #06111e; font-size: 12px; font-weight: 750; cursor: pointer; }
-button:hover { filter: brightness(1.1); transform: translateY(-1px); }
-button.secondary { color: #eaf4ff; background: #ffffff12; border: 1px solid #ffffff2b; }
-.tip { color: #8290a9; font-size: 10px; line-height: 1.5; margin-top: 14px; max-width: 310px; }
-#webcam { position: absolute; z-index: 1; right: 5vw; bottom: 82px; width: 190px; height: 135px; object-fit: cover; transform: scaleX(-1); border: 1px solid #ffffff32; border-radius: 12px; opacity: .72; background: #080e1c; }
-.camera-frame { position: absolute; z-index: 2; right: 5vw; bottom: 225px; width: 190px; display: flex; justify-content: space-between; color: #8fa2bd; font-size: 8px; letter-spacing: .12em; }
-#handStatus { color: #7de3c0; letter-spacing: 0; }
-.footer { position: absolute; z-index: 2; bottom: 24px; left: 0; right: 0; text-align: center; color: #697894; font-size: 10px; letter-spacing: .08em; }
+
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  color-scheme: dark;
+  font-family: Inter, Arial, sans-serif;
+}
+
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #030611;
+  color: #f4f7ff;
+}
+
+#app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 45%, #101d38 0%, #060b19 48%, #02040b 100%);
+}
+
+#scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.topbar {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 5vw;
+  border-bottom: 1px solid #ffffff12;
+  background: linear-gradient(#050914b8, transparent);
+}
+
+.brand {
+  font-size: 13px;
+  letter-spacing: .22em;
+  font-weight: 700;
+}
+
+.brand b {
+  color: #79d9ff;
+}
+
+.brand-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #62e6c0;
+  margin-right: 10px;
+  box-shadow: 0 0 12px #62e6c0;
+}
+
+.status {
+  color: #aab6cc;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#statusDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #778197;
+}
+
+#statusDot.live {
+  background: #56e6a7;
+  box-shadow: 0 0 10px #56e6a7;
+}
+
+.hud {
+  position: absolute;
+  z-index: 2;
+  left: 6vw;
+  top: 50%;
+  transform: translateY(-46%);
+  width: min(360px, 38vw);
+  pointer-events: none;
+}
+
+.eyebrow {
+  font-size: 10px;
+  letter-spacing: .24em;
+  color: #80dfff;
+  font-weight: 700;
+}
+
+h1 {
+  font-size: clamp(30px, 4vw, 54px);
+  line-height: 1.04;
+  letter-spacing: -.045em;
+  margin: 14px 0 10px;
+}
+
+#shapeName {
+  color: #aebbd3;
+  font-size: 14px;
+  margin: 0 0 30px;
+}
+
+.gesture-help {
+  display: grid;
+  gap: 13px;
+  margin-bottom: 28px;
+}
+
+.gesture-help > div {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.gesture-icon {
+  width: 38px;
+  height: 38px;
+  border: 1px solid #ffffff25;
+  background: #ffffff09;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 19px;
+}
+
+.gesture-help b,
+.gesture-help small {
+  display: block;
+}
+
+.gesture-help b {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.gesture-help small {
+  color: #8998b2;
+  font-size: 11px;
+  margin-top: 3px;
+}
+
+.actions {
+  display: flex;
+  gap: 9px;
+  pointer-events: auto;
+  flex-wrap: wrap;
+}
+
+button {
+  border: 0;
+  border-radius: 8px;
+  padding: 12px 17px;
+  background: #8de5ff;
+  color: #06111e;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+button:hover {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+
+button.secondary {
+  color: #eaf4ff;
+  background: #ffffff12;
+  border: 1px solid #ffffff2b;
+}
+
+.tip {
+  color: #8290a9;
+  font-size: 10px;
+  line-height: 1.5;
+  margin-top: 14px;
+  max-width: 310px;
+}
+
+#webcam {
+  position: absolute;
+  z-index: 1;
+  right: 5vw;
+  bottom: 82px;
+  width: 190px;
+  height: 135px;
+  object-fit: cover;
+  transform: scaleX(-1);
+  border: 1px solid #ffffff32;
+  border-radius: 12px;
+  opacity: .72;
+  background: #080e1c;
+}
+
+.camera-frame {
+  position: absolute;
+  z-index: 2;
+  right: 5vw;
+  bottom: 225px;
+  width: 190px;
+  display: flex;
+  justify-content: space-between;
+  color: #8fa2bd;
+  font-size: 8px;
+  letter-spacing: .12em;
+}
+
+#handStatus {
+  color: #7de3c0;
+  letter-spacing: 0;
+}
+
+.footer {
+  position: absolute;
+  z-index: 2;
+  bottom: 24px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: #697894;
+  font-size: 10px;
+  letter-spacing: .08em;
+}
+
 @media (max-width: 700px) {
- .topbar { height: 58px; padding: 0 20px; }
- .hud { left: 22px; top: 86px; transform: none; width: calc(100% - 44px); }
- h1 { font-size: 32px; margin: 8px 0; }
- #shapeName { margin-bottom: 12px; }
- .gesture-help { display: flex; gap: 12px; margin-bottom: 14px; }
- .gesture-help > div { gap: 6px; }
- .gesture-icon { width: 30px; height: 30px; font-size: 15px; }
- .gesture-help b { font-size: 10px; }
- .gesture-help small { font-size: 9px; }
- #webcam { width: 125px; height: 94px; right: 18px; bottom: 55px; }
- .camera-frame { width: 125px; right: 18px; bottom: 154px; font-size: 7px; }
- .footer { bottom: 18px; text-align: left; padding-left: 22px; width: 65%; line-height: 1.5; }
+  .topbar {
+    height: 58px;
+    padding: 0 20px;
+  }
+
+  .hud {
+    left: 22px;
+    top: 86px;
+    transform: none;
+    width: calc(100% - 44px);
+  }
+
+  h1 {
+    font-size: 32px;
+    margin: 8px 0;
+  }
+
+  #shapeName {
+    margin-bottom: 12px;
+  }
+
+  .gesture-help {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .gesture-help > div {
+    gap: 6px;
+  }
+
+  .gesture-icon {
+    width: 30px;
+    height: 30px;
+    font-size: 15px;
+  }
+
+  .gesture-help b {
+    font-size: 10px;
+  }
+
+  .gesture-help small {
+    font-size: 9px;
+  }
+
+  #webcam {
+    width: 125px;
+    height: 94px;
+    right: 18px;
+    bottom: 55px;
+  }
+
+  .camera-frame {
+    width: 125px;
+    right: 18px;
+    bottom: 154px;
+    font-size: 7px;
+  }
+
+  .footer {
+    bottom: 18px;
+    text-align: left;
+    padding-left: 22px;
+    width: 65%;
+    line-height: 1.5;
+  }
 }
