@@ -1,0 +1,492 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Magia de Natal 3D</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #020817;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+
+#scene {
+  position: fixed;
+  inset: 0;
+}
+
+.panel {
+  position: fixed;
+  top: 20px;
+  left: 20px;
+  z-index: 5;
+  background: #071a2dcc;
+  padding: 18px;
+  border: 1px solid #28c9ff;
+  border-radius: 15px;
+  max-width: 300px;
+}
+
+h2 { margin: 0 0 10px; color: #69eaff; }
+
+p { font-size: 13px; line-height: 1.5; }
+
+button {
+  padding: 11px 18px;
+  border: none;
+  border-radius: 20px;
+  background: #00a8db;
+  color: white;
+  cursor: pointer;
+  margin: 5px 3px;
+}
+
+button:hover { background: #007da8; }
+
+#status { color: #73ffb1; }
+
+#camera {
+  position: fixed;
+  bottom: 15px;
+  right: 15px;
+  width: 150px;
+  border: 2px solid #36dfff;
+  border-radius: 12px;
+  transform: scaleX(-1);
+  z-index: 4;
+  background: #071a2d;
+}
+
+#shapeName {
+  position: fixed;
+  bottom: 25px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 20px;
+  text-shadow: 0 0 12px cyan;
+  z-index: 3;
+}
+</style>
+</head>
+
+<body>
+
+<div id="scene"></div>
+
+<div class="panel">
+  <h2>✨ Magia de Natal 3D</h2>
+  <p>Mova sua mão para girar as formas.</p>
+  <p>Abra a mão para espalhar as partículas.</p>
+  <p>Junte o polegar e o indicador para trocar a forma.</p>
+
+  <button id="startButton">Ativar câmera</button>
+  <button id="nextButton">Próxima forma</button>
+
+  <p id="status">Aguardando início...</p>
+</div>
+
+<video id="camera" autoplay muted playsinline></video>
+<div id="shapeName">Árvore de Natal 🎄</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r160/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+
+<script>
+const TOTAL = 5000;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x020817);
+
+const camera3D = new THREE.PerspectiveCamera(
+  65, window.innerWidth / window.innerHeight, 0.1, 1000
+);
+camera3D.position.z = 11;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+document.getElementById("scene").appendChild(renderer.domElement);
+
+const geometry = new THREE.BufferGeometry();
+const positions = new Float32Array(TOTAL * 3);
+const targets = new Float32Array(TOTAL * 3);
+const colors = new Float32Array(TOTAL * 3);
+
+const palette = [
+  "#ffffff", "#00e5ff", "#ffd700",
+  "#ff3155", "#35ff9b"
+];
+
+for (let i = 0; i < TOTAL; i++) {
+  positions[i * 3] = (Math.random() - .5) * 10;
+  positions[i * 3 + 1] = (Math.random() - .5) * 10;
+  positions[i * 3 + 2] = (Math.random() - .5) * 10;
+
+  const color = new THREE.Color(
+    palette[Math.floor(Math.random() * palette.length)]
+  );
+
+  colors[i * 3] = color.r;
+  colors[i * 3 + 1] = color.g;
+  colors[i * 3 + 2] = color.b;
+}
+
+geometry.setAttribute("position",
+  new THREE.BufferAttribute(positions, 3));
+geometry.setAttribute("color",
+  new THREE.BufferAttribute(colors, 3));
+
+const material = new THREE.PointsMaterial({
+  size: 0.045,
+  vertexColors: true,
+  transparent: true,
+  opacity: .95,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false
+});
+
+const particles = new THREE.Points(geometry, material);
+scene.add(particles);
+
+let shapeIndex = 0;
+let spread = 0;
+let targetSpread = 0;
+let handX = 0;
+let handY = 0;
+let lastPinch = 0;
+
+const names = [
+  "Árvore de Natal 🎄",
+  "Boneco de neve ⛄",
+  "Estrela ⭐",
+  "Presente 🎁",
+  "Sino 🔔",
+  "Bengala doce 🍬",
+  "Floco de neve ❄️"
+];
+
+function point(i, x, y, z) {
+  targets[i * 3] = x;
+  targets[i * 3 + 1] = y;
+  targets[i * 3 + 2] = z;
+}
+
+function sphere(radius) {
+  const u = Math.random() * 2 - 1;
+  const a = Math.random() * Math.PI * 2;
+  const r = radius * Math.cbrt(Math.random());
+  const s = Math.sqrt(1 - u * u);
+
+  return [
+    r * s * Math.cos(a),
+    r * u,
+    r * s * Math.sin(a)
+  ];
+}
+
+function tree() {
+  for (let i = 0; i < TOTAL; i++) {
+    const y = Math.random() * 5 - 2.5;
+    const radius = (2.5 - y) * .43;
+    const a = Math.random() * Math.PI * 2;
+    const r = Math.sqrt(Math.random()) * radius;
+
+    point(i, Math.cos(a) * r, y, Math.sin(a) * r);
+  }
+}
+
+function snowman() {
+  for (let i = 0; i < TOTAL; i++) {
+    const upper = i > TOTAL * .58;
+    const p = sphere(upper ? .85 : 1.25);
+
+    point(i, p[0], p[1] + (upper ? 1.1 : -1.1), p[2]);
+  }
+}
+
+function star() {
+  for (let i = 0; i < TOTAL; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const section = (angle + Math.PI / 2) / (Math.PI * 2) * 5;
+    const index = Math.floor(section);
+    const fraction = section - index;
+
+    const r1 = index % 2 === 0 ? 2.8 : 1.2;
+    const r2 = index % 2 === 0 ? 1.2 : 2.8;
+    const radius = (r1 + (r2 - r1) * fraction) * Math.sqrt(Math.random());
+
+    point(i,
+      Math.cos(angle) * radius,
+      Math.sin(angle) * radius,
+      (Math.random() - .5) * .2
+    );
+  }
+}
+
+function gift() {
+  for (let i = 0; i < TOTAL; i++) {
+    let x, y, z;
+
+    if (i < TOTAL * .68) {
+      const face = Math.floor(Math.random() * 6);
+
+      x = (Math.random() - .5) * 3;
+      y = (Math.random() - .5) * 3;
+      z = (Math.random() - .5) * 3;
+
+      if (face === 0) x = 1.5;
+      if (face === 1) x = -1.5;
+      if (face === 2) y = 1.5;
+      if (face === 3) y = -1.5;
+      if (face === 4) z = 1.5;
+      if (face === 5) z = -1.5;
+    } else if (i < TOTAL * .88) {
+      const band = Math.random() < .5;
+
+      x = band ? (Math.random() - .5) * .22 : (Math.random() - .5) * 3;
+      y = band ? (Math.random() - .5) * 3 : (Math.random() - .5) * .22;
+      z = (Math.random() - .5) * 3;
+    } else {
+      const side = Math.random() < .5 ? -1 : 1;
+      const a = Math.random() * Math.PI * 2;
+
+      x = side * .45 + Math.cos(a) * .5;
+      y = 1.85 + Math.sin(a) * .32;
+      z = Math.sin(a) * .35;
+    }
+
+    point(i, x, y, z);
+  }
+}
+
+function candyCane() {
+  const stem = 2.6;
+  const radius = 1;
+  const hookLength = Math.PI * radius / 2;
+  const totalLength = stem + hookLength;
+
+  for (let i = 0; i < TOTAL; i++) {
+    const d = Math.random() * totalLength;
+    let x, y, tx, ty;
+
+    if (d < stem) {
+      x = 0;
+      y = -1.6 + d;
+      tx = 0;
+      ty = 1;
+    } else {
+      const a = (d - stem) / radius;
+      x = radius * (1 - Math.cos(a));
+      y = 1 + radius * Math.sin(a);
+      tx = Math.sin(a);
+      ty = Math.cos(a);
+    }
+
+    const angle = Math.random() * Math.PI * 2;
+    const tube = .16 * Math.sqrt(Math.random());
+
+    x += -ty * Math.cos(angle) * tube;
+    y += tx * Math.cos(angle) * tube;
+
+    point(i, x, y, Math.sin(angle) * tube);
+  }
+}
+
+function bell() {
+  for (let i = 0; i < TOTAL; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const y = Math.random() * 2.5 - 1.3;
+    const r = .65 + (1.3 - y) * .35;
+
+    point(i, Math.cos(a) * r, y, Math.sin(a) * r);
+  }
+}
+
+function snowflake() {
+  for (let i = 0; i < TOTAL; i++) {
+    const arm = Math.floor(Math.random() * 6);
+    const angle = arm * Math.PI / 3;
+    const d = Math.random() * 2.8;
+
+    let x = Math.cos(angle) * d;
+    let y = Math.sin(angle) * d;
+
+    if (Math.random() < .45) {
+      const branchAngle = angle + (Math.random() < .5 ? -.8 : .8);
+      const branch = d * .25;
+
+      x += Math.cos(branchAngle) * branch;
+      y += Math.sin(branchAngle) * branch;
+    }
+
+    point(i, x, y, (Math.random() - .5) * .15);
+  }
+}
+
+const shapes = [tree, snowman, star, gift, bell, candyCane, snowflake];
+
+function changeShape() {
+  shapeIndex = (shapeIndex + 1) % shapes.length;
+  shapes[shapeIndex]();
+
+  document.getElementById("shapeName").textContent =
+    names[shapeIndex];
+}
+
+document.getElementById("nextButton").onclick = changeShape;
+
+tree();
+
+// Inicialização da câmera
+const video = document.getElementById("camera");
+const status = document.getElementById("status");
+let hands;
+let cameraStream;
+let processing = false;
+
+async function startCamera() {
+  const startButton = document.getElementById("startButton");
+  startButton.disabled = true;
+  status.textContent = "Solicitando acesso à câmera...";
+
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user", width: 640, height: 480 },
+      audio: false
+    });
+
+    video.srcObject = cameraStream;
+    await video.play();
+
+    hands = new Hands({
+      locateFile: file =>
+        `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+    });
+
+    hands.setOptions({
+      maxNumHands: 1,
+      modelComplexity: 1,
+      minDetectionConfidence: .65,
+      minTrackingConfidence: .65
+    });
+
+    hands.onResults(results => {
+      if (results.multiHandLandmarks &&
+          results.multiHandLandmarks.length) {
+
+        const h = results.multiHandLandmarks[0];
+
+        handX = (h[9].x - .5) * 2;
+        handY = (h[9].y - .5) * 2;
+
+        const thumb = h[4];
+        const index = h[8];
+
+        const pinch = Math.hypot(
+          thumb.x - index.x,
+          thumb.y - index.y
+        );
+
+        const wrist = h[0];
+        const tips = [h[8], h[12], h[16], h[20]];
+
+        const openness = tips.reduce((sum, tip) =>
+          sum + Math.hypot(
+            tip.x - wrist.x,
+            tip.y - wrist.y
+          ), 0);
+
+        targetSpread = openness > 1.25 ? 1 : 0;
+
+        if (pinch < .055 && Date.now() - lastPinch > 1300) {
+          changeShape();
+          lastPinch = Date.now();
+        }
+
+        status.textContent = "Mão detectada! ✨";
+      } else {
+        targetSpread = 0;
+        status.textContent = "Mostre sua mão para a câmera.";
+      }
+    });
+
+    status.textContent = "Carregando reconhecimento de mãos...";
+
+    async function detectHands() {
+      if (video.readyState >= 2 && !processing) {
+        processing = true;
+
+        try {
+          await hands.send({ image: video });
+        } catch (error) {
+          console.error("Erro no reconhecimento:", error);
+        }
+
+        processing = false;
+      }
+
+      requestAnimationFrame(detectHands);
+    }
+
+    detectHands();
+    status.textContent = "Câmera ativa! Mostre sua mão.";
+    startButton.textContent = "Câmera ativada";
+
+  } catch (error) {
+    console.error(error);
+    status.textContent = "Erro: " + error.message;
+    startButton.disabled = false;
+    startButton.textContent = "Tentar novamente";
+  }
+}
+
+document.getElementById("startButton").onclick = startCamera;
+
+// Animação 3D
+function animate() {
+  requestAnimationFrame(animate);
+
+  spread += (targetSpread - spread) * .08;
+
+  for (let i = 0; i < TOTAL; i++) {
+    const j = i * 3;
+
+    const extra = spread * 2.5;
+    const x = targets[j] + Math.sin(i * 12.989) * extra;
+    const y = targets[j + 1] + Math.cos(i * 8.123) * extra;
+    const z = targets[j + 2] + Math.sin(i * 5.456) * extra;
+
+    positions[j] += (x - positions[j]) * .075;
+    positions[j + 1] += (y - positions[j + 1]) * .075;
+    positions[j + 2] += (z - positions[j + 2]) * .075;
+  }
+
+  geometry.attributes.position.needsUpdate = true;
+
+  particles.rotation.y +=
+    ((handX * 1.2) - particles.rotation.y) * .04 + .001;
+
+  particles.rotation.x +=
+    ((handY * .7) - particles.rotation.x) * .04;
+
+  renderer.render(scene, camera3D);
+}
+
+animate();
+
+window.addEventListener("resize", () => {
+  camera3D.aspect = window.innerWidth / window.innerHeight;
+  camera3D.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+
+</body>
+</html>
