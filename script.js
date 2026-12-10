@@ -9,14 +9,23 @@ const tip = document.getElementById("tip");
 
 let scene, camera, renderer, cloud, geometry;
 let positions = [], targets = [];
-const COUNT = 5200;
+
+const IS_MOBILE = window.matchMedia("(max-width: 700px)").matches ||
+  /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+const COUNT = IS_MOBILE ? 3000 : 5200;
 
 let currentShape = 0;
 let spread = 0;
 let targetRotationY = 0;
 let targetRotationX = 0;
 let lastPinch = 0;
-let cameraController = null;
+let cameraStream = null;
+let cameraFrameId = null;
+let processingFrame = false;
+let pointerDown = false;
+let lastPointerX = 0;
+let lastPointerY = 0;
 
 const shapes = [
   { name: "Esfera de partículas", color: 0x8beaff, make: spherePoints },
@@ -36,6 +45,39 @@ animate();
 document.getElementById("nextShape").addEventListener("click", nextShape);
 document.getElementById("startCamera").addEventListener("click", startCamera);
 
+// CONTROLE PELO MOUSE OU TOQUE
+canvas.style.touchAction = "none";
+
+canvas.addEventListener("pointerdown", event => {
+  pointerDown = true;
+  lastPointerX = event.clientX;
+  lastPointerY = event.clientY;
+
+  if (canvas.setPointerCapture) {
+    canvas.setPointerCapture(event.pointerId);
+  }
+});
+
+canvas.addEventListener("pointermove", event => {
+  if (!pointerDown) return;
+
+  const dx = event.clientX - lastPointerX;
+  const dy = event.clientY - lastPointerY;
+
+  targetRotationY += dx * 0.008;
+  targetRotationX += dy * 0.006;
+
+  lastPointerX = event.clientX;
+  lastPointerY = event.clientY;
+});
+
+["pointerup", "pointercancel", "lostpointercapture"].forEach(type => {
+  canvas.addEventListener(type, () => {
+    pointerDown = false;
+  });
+});
+
+// INICIALIZAÇÃO THREE.JS
 function initThree() {
   scene = new THREE.Scene();
 
@@ -54,7 +96,10 @@ function initThree() {
     alpha: true
   });
 
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(
+    Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.35 : 1.75)
+  );
+
   renderer.setSize(innerWidth, innerHeight);
 
   geometry = new THREE.BufferGeometry();
@@ -85,12 +130,22 @@ function initThree() {
   window.addEventListener("resize", onResize);
 }
 
+// REDIMENSIONAMENTO
 function onResize() {
-  camera.aspect = innerWidth / innerHeight;
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+
+  camera.aspect = width / height;
   camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
+
+  renderer.setSize(width, height);
+
+  renderer.setPixelRatio(
+    Math.min(window.devicePixelRatio || 1, width <= 700 ? 1.35 : 1.75)
+  );
 }
 
+// PRÓXIMA FORMA
 function nextShape() {
   currentShape = (currentShape + 1) % shapes.length;
 
@@ -101,6 +156,7 @@ function nextShape() {
   shapeName.textContent = shapes[currentShape].name;
 }
 
+// ANIMAÇÃO DAS PARTÍCULAS
 function animate() {
   requestAnimationFrame(animate);
 
@@ -240,6 +296,7 @@ function heartPoints(n) {
     const s = Math.sqrt(Math.random());
 
     const x = 16 * Math.pow(Math.sin(t), 3) / 10;
+
     const y = (
       13 * Math.cos(t) -
       5 * Math.cos(2 * t) -
@@ -274,6 +331,7 @@ function spiralPoints(n) {
 // SENAC RORAIMA
 function senacPoints(n) {
   const c = document.createElement("canvas");
+
   c.width = 1000;
   c.height = 400;
 
@@ -316,6 +374,7 @@ function senacPoints(n) {
 // RENA DE CORPO INTEIRO, VISTA DE LADO
 function renaPoints(n) {
   const c = document.createElement("canvas");
+
   c.width = 1000;
   c.height = 500;
 
@@ -326,18 +385,18 @@ function renaPoints(n) {
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
-  // Corpo
+  // CORPO
   ctx.beginPath();
   ctx.ellipse(445, 270, 165, 72, -0.04, 0, Math.PI * 2);
   ctx.fill();
 
-  // Quadril e peito
+  // QUADRIL E PEITO
   ctx.beginPath();
   ctx.ellipse(325, 270, 65, 68, 0, 0, Math.PI * 2);
   ctx.ellipse(555, 275, 65, 67, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Pescoço
+  // PESCOÇO
   ctx.beginPath();
   ctx.moveTo(550, 235);
   ctx.quadraticCurveTo(610, 190, 650, 135);
@@ -347,12 +406,12 @@ function renaPoints(n) {
   ctx.closePath();
   ctx.fill();
 
-  // Cabeça
+  // CABEÇA
   ctx.beginPath();
   ctx.ellipse(700, 130, 58, 43, -0.18, 0, Math.PI * 2);
   ctx.fill();
 
-  // Focinho
+  // FOCINHO
   ctx.beginPath();
   ctx.moveTo(735, 135);
   ctx.quadraticCurveTo(780, 135, 805, 160);
@@ -360,19 +419,19 @@ function renaPoints(n) {
   ctx.closePath();
   ctx.fill();
 
-  // Orelha
+  // ORELHA
   ctx.beginPath();
   ctx.ellipse(655, 92, 13, 31, -0.8, 0, Math.PI * 2);
   ctx.fill();
 
-  // Cauda
+  // CAUDA
   ctx.beginPath();
   ctx.moveTo(290, 255);
   ctx.quadraticCurveTo(260, 225, 235, 238);
   ctx.quadraticCurveTo(245, 265, 290, 278);
   ctx.fill();
 
-  // Galhadas
+  // GALHADAS
   ctx.lineWidth = 12;
 
   ctx.beginPath();
@@ -397,7 +456,7 @@ function renaPoints(n) {
 
   ctx.stroke();
 
-  // Patas
+  // PATAS
   ctx.lineWidth = 17;
 
   ctx.beginPath();
@@ -420,7 +479,7 @@ function renaPoints(n) {
 
   ctx.stroke();
 
-  // Cascos
+  // CASCOS
   ctx.lineWidth = 19;
 
   ctx.beginPath();
@@ -439,7 +498,7 @@ function renaPoints(n) {
 
   ctx.stroke();
 
-  // Olho
+  // OLHO
   ctx.beginPath();
   ctx.arc(710, 125, 5, 0, Math.PI * 2);
   ctx.fill();
@@ -468,9 +527,10 @@ function renaPoints(n) {
   return a;
 }
 
-// ECOLUZ: NOME EM PARTÍCULAS VERDES
+// ECOLUZ
 function ecoluzPoints(n) {
   const c = document.createElement("canvas");
+
   c.width = 1200;
   c.height = 400;
 
@@ -509,9 +569,18 @@ function ecoluzPoints(n) {
 
 // CÂMERA E RECONHECIMENTO DE GESTOS
 async function startCamera() {
-  if (!window.Hands || !window.Camera) {
-    tip.textContent =
-      "Não foi possível carregar o reconhecimento de mãos. Verifique sua conexão.";
+  if (!window.Hands) {
+    tip.textContent = "Não foi possível carregar o reconhecimento de mãos. Verifique sua conexão.";
+    return;
+  }
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    tip.textContent = "Seu navegador não liberou a câmera. Abra o projeto pelo link HTTPS do GitHub Pages.";
+    return;
+  }
+
+  if (cameraStream) {
+    tip.textContent = "A câmera já está ativa. Mostre uma mão diante dela.";
     return;
   }
 
@@ -525,35 +594,83 @@ async function startCamera() {
 
     hands.setOptions({
       maxNumHands: 1,
-      modelComplexity: 1,
+      modelComplexity: IS_MOBILE ? 0 : 1,
       minDetectionConfidence: 0.65,
       minTrackingConfidence: 0.6
     });
 
     hands.onResults(onHandResults);
 
-    cameraController = new Camera(video, {
-      onFrame: async () => {
-        await hands.send({ image: video });
-      },
-      width: 640,
-      height: 480
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: {
+        facingMode: { ideal: "user" },
+        width: { ideal: IS_MOBILE ? 480 : 640 },
+        height: { ideal: IS_MOBILE ? 360 : 480 }
+      }
     });
 
-    await cameraController.start();
+    video.srcObject = cameraStream;
+    video.muted = true;
+    video.playsInline = true;
+
+    await video.play();
 
     statusText.textContent = "Câmera ativa";
     statusDot.classList.add("live");
-    tip.textContent = "Câmera ativa! Mostre uma mão para começar.";
+
+    tip.textContent = "Câmera ativa! Mostre uma mão e mova-a diante da tela.";
+
+    const processFrame = async () => {
+      if (!cameraStream) return;
+
+      if (video.readyState >= 2 && !processingFrame) {
+        processingFrame = true;
+
+        try {
+          await hands.send({ image: video });
+        } catch (err) {
+          console.error("Erro no reconhecimento:", err);
+        }
+
+        processingFrame = false;
+      }
+
+      if (cameraStream) {
+        cameraFrameId = requestAnimationFrame(processFrame);
+      }
+    };
+
+    processFrame();
 
   } catch (err) {
     console.error(err);
 
-    tip.textContent =
-      "Não foi possível abrir a câmera. Use localhost e permita o acesso.";
+    if (cameraStream) {
+      cameraStream.getTracks().forEach(track => track.stop());
+      cameraStream = null;
+    }
+
+    statusText.textContent = "Câmera desligada";
+    statusDot.classList.remove("live");
+
+    if (
+      err &&
+      (err.name === "NotAllowedError" ||
+       err.name === "PermissionDeniedError")
+    ) {
+      tip.textContent = "Permita o acesso à câmera nas configurações do navegador e tente novamente.";
+
+    } else if (err && err.name === "NotFoundError") {
+      tip.textContent = "Não foi encontrada uma câmera disponível neste aparelho.";
+
+    } else {
+      tip.textContent = "Não foi possível abrir a câmera. Confira a permissão e tente novamente pelo GitHub Pages.";
+    }
   }
 }
 
+// LEITURA DOS GESTOS
 function onHandResults(results) {
   if (
     !results.multiHandLandmarks ||
@@ -582,7 +699,9 @@ function onHandResults(results) {
   let open = 0;
 
   tips.forEach((id, i) => {
-    if (lm[id].y < lm[bases[i]].y) open++;
+    if (lm[id].y < lm[bases[i]].y) {
+      open++;
+    }
   });
 
   const isOpen = open >= 3;
