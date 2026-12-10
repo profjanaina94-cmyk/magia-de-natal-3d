@@ -10,8 +10,7 @@ const tip = document.getElementById("tip");
 let scene, camera, renderer, cloud, geometry;
 let positions = [], targets = [];
 
-const IS_MOBILE =
-  window.matchMedia("(max-width: 700px)").matches ||
+const IS_MOBILE = window.matchMedia("(max-width: 700px)").matches ||
   /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
 const COUNT = IS_MOBILE ? 3000 : 5200;
@@ -21,6 +20,7 @@ let spread = 0;
 let targetRotationY = 0;
 let targetRotationX = 0;
 let lastPinch = 0;
+let cameraController = null;
 let cameraStream = null;
 let cameraFrameId = null;
 let processingFrame = false;
@@ -46,17 +46,14 @@ animate();
 document.getElementById("nextShape").addEventListener("click", nextShape);
 document.getElementById("startCamera").addEventListener("click", startCamera);
 
-// CONTROLE PELO MOUSE OU TOQUE
+// No celular, arraste o dedo para girar a forma. No computador, funciona com o mouse.
 canvas.style.touchAction = "none";
 
 canvas.addEventListener("pointerdown", event => {
   pointerDown = true;
   lastPointerX = event.clientX;
   lastPointerY = event.clientY;
-
-  if (canvas.setPointerCapture) {
-    canvas.setPointerCapture(event.pointerId);
-  }
+  if (canvas.setPointerCapture) canvas.setPointerCapture(event.pointerId);
 });
 
 canvas.addEventListener("pointermove", event => {
@@ -78,7 +75,6 @@ canvas.addEventListener("pointermove", event => {
   });
 });
 
-// INICIALIZAÇÃO THREE.JS
 function initThree() {
   scene = new THREE.Scene();
 
@@ -127,12 +123,10 @@ function initThree() {
 
   cloud = new THREE.Points(geometry, material);
 
-  // POSICIONAMENTO DA ANIMAÇÃO
-  // No celular, desloca as partículas para baixo
-  // para não ficarem atrás da caixa de controles.
+  // Ajuste de posição para celular
   if (IS_MOBILE) {
-    cloud.position.y = -0.85;
-    cloud.scale.set(0.82, 0.82, 0.82);
+    cloud.position.y = -0.9;
+    cloud.scale.setScalar(0.9);
   }
 
   scene.add(cloud);
@@ -140,7 +134,6 @@ function initThree() {
   window.addEventListener("resize", onResize);
 }
 
-// REDIMENSIONAMENTO
 function onResize() {
   const width = window.innerWidth;
   const height = window.innerHeight;
@@ -155,7 +148,6 @@ function onResize() {
   );
 }
 
-// PRÓXIMA FORMA
 function nextShape() {
   currentShape = (currentShape + 1) % shapes.length;
 
@@ -166,7 +158,6 @@ function nextShape() {
   shapeName.textContent = shapes[currentShape].name;
 }
 
-// ANIMAÇÃO DAS PARTÍCULAS
 function animate() {
   requestAnimationFrame(animate);
 
@@ -306,7 +297,6 @@ function heartPoints(n) {
     const s = Math.sqrt(Math.random());
 
     const x = 16 * Math.pow(Math.sin(t), 3) / 10;
-
     const y = (
       13 * Math.cos(t) -
       5 * Math.cos(2 * t) -
@@ -341,7 +331,6 @@ function spiralPoints(n) {
 // SENAC RORAIMA
 function senacPoints(n) {
   const c = document.createElement("canvas");
-
   c.width = 1000;
   c.height = 400;
 
@@ -384,7 +373,6 @@ function senacPoints(n) {
 // RENA DE CORPO INTEIRO, VISTA DE LADO
 function renaPoints(n) {
   const c = document.createElement("canvas");
-
   c.width = 1000;
   c.height = 500;
 
@@ -395,18 +383,18 @@ function renaPoints(n) {
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
-  // CORPO
+  // Corpo
   ctx.beginPath();
   ctx.ellipse(445, 270, 165, 72, -0.04, 0, Math.PI * 2);
   ctx.fill();
 
-  // QUADRIL E PEITO
+  // Quadril e peito
   ctx.beginPath();
   ctx.ellipse(325, 270, 65, 68, 0, 0, Math.PI * 2);
   ctx.ellipse(555, 275, 65, 67, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // PESCOÇO
+  // Pescoço
   ctx.beginPath();
   ctx.moveTo(550, 235);
   ctx.quadraticCurveTo(610, 190, 650, 135);
@@ -416,12 +404,12 @@ function renaPoints(n) {
   ctx.closePath();
   ctx.fill();
 
-  // CABEÇA
+  // Cabeça
   ctx.beginPath();
   ctx.ellipse(700, 130, 58, 43, -0.18, 0, Math.PI * 2);
   ctx.fill();
 
-  // FOCINHO
+  // Focinho
   ctx.beginPath();
   ctx.moveTo(735, 135);
   ctx.quadraticCurveTo(780, 135, 805, 160);
@@ -429,19 +417,19 @@ function renaPoints(n) {
   ctx.closePath();
   ctx.fill();
 
-  // ORELHA
+  // Orelha
   ctx.beginPath();
   ctx.ellipse(655, 92, 13, 31, -0.8, 0, Math.PI * 2);
   ctx.fill();
 
-  // CAUDA
+  // Cauda
   ctx.beginPath();
   ctx.moveTo(290, 255);
   ctx.quadraticCurveTo(260, 225, 235, 238);
   ctx.quadraticCurveTo(245, 265, 290, 278);
   ctx.fill();
 
-  // GALHADAS
+  // Galhadas
   ctx.lineWidth = 12;
 
   ctx.beginPath();
@@ -466,7 +454,7 @@ function renaPoints(n) {
 
   ctx.stroke();
 
-  // PATAS
+  // Patas
   ctx.lineWidth = 17;
 
   ctx.beginPath();
@@ -489,7 +477,7 @@ function renaPoints(n) {
 
   ctx.stroke();
 
-  // CASCOS
+  // Cascos
   ctx.lineWidth = 19;
 
   ctx.beginPath();
@@ -508,7 +496,7 @@ function renaPoints(n) {
 
   ctx.stroke();
 
-  // OLHO
+  // Olho
   ctx.beginPath();
   ctx.arc(710, 125, 5, 0, Math.PI * 2);
   ctx.fill();
@@ -537,10 +525,9 @@ function renaPoints(n) {
   return a;
 }
 
-// ECOLUZ
+// ECOLUZ: NOME EM PARTÍCULAS VERDES
 function ecoluzPoints(n) {
   const c = document.createElement("canvas");
-
   c.width = 1200;
   c.height = 400;
 
@@ -585,23 +572,13 @@ async function startCamera() {
   }
 
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    tip.textContent = "Câmera indisponível. Abra o projeto pelo link HTTPS do GitHub Pages.";
-    return;
-  }
-
-  const cameraIsLive = cameraStream &&
-    cameraStream.getVideoTracks().some(track => track.readyState === "live");
-
-  if (cameraIsLive) {
-    statusText.textContent = "Câmera ativa";
-    statusDot.classList.add("live");
-    tip.textContent = "Câmera ativa! Mostre uma mão diante dela.";
+    tip.textContent = "Seu navegador não liberou a câmera. Abra o projeto pelo link HTTPS do GitHub Pages.";
     return;
   }
 
   if (cameraStream) {
-    cameraStream.getTracks().forEach(track => track.stop());
-    cameraStream = null;
+    tip.textContent = "A câmera já está ativa. Mostre uma mão diante dela.";
+    return;
   }
 
   try {
@@ -621,7 +598,7 @@ async function startCamera() {
 
     hands.onResults(onHandResults);
 
-    const stream = await navigator.mediaDevices.getUserMedia({
+    cameraStream = await navigator.mediaDevices.getUserMedia({
       audio: false,
       video: {
         facingMode: { ideal: "user" },
@@ -630,25 +607,16 @@ async function startCamera() {
       }
     });
 
-    video.srcObject = stream;
+    video.srcObject = cameraStream;
     video.muted = true;
     video.playsInline = true;
 
     await video.play();
 
-    cameraStream = stream;
-
     statusText.textContent = "Câmera ativa";
     statusDot.classList.add("live");
-    tip.textContent = "Câmera ativa! Mostre uma mão diante dela.";
 
-    stream.getVideoTracks()[0].addEventListener("ended", () => {
-      cameraStream = null;
-      statusText.textContent = "Câmera desligada";
-      statusDot.classList.remove("live");
-      handStatus.textContent = "Aguardando mão...";
-      tip.textContent = "A câmera foi interrompida. Toque em Ativar câmera para tentar novamente.";
-    });
+    tip.textContent = "Câmera ativa! Mostre uma mão e mova-a diante da tela.";
 
     const processFrame = async () => {
       if (!cameraStream) return;
@@ -673,33 +641,33 @@ async function startCamera() {
     processFrame();
 
   } catch (err) {
-    console.error("Erro ao iniciar câmera:", err);
+    console.error(err);
 
-    if (video.srcObject) {
-      video.srcObject.getTracks().forEach(track => track.stop());
-      video.srcObject = null;
+    if (cameraStream) {
+      cameraStream.getTracks().forEach(track => track.stop());
+      cameraStream = null;
     }
 
-    cameraStream = null;
     statusText.textContent = "Câmera desligada";
     statusDot.classList.remove("live");
 
     if (
-      err.name === "NotAllowedError" ||
-      err.name === "PermissionDeniedError"
+      err &&
+      (err.name === "NotAllowedError" ||
+       err.name === "PermissionDeniedError")
     ) {
-      tip.textContent = "Acesso à câmera negado. Autorize a câmera nas configurações do Chrome.";
+      tip.textContent = "Permita o acesso à câmera nas configurações do navegador e tente novamente.";
 
-    } else if (err.name === "NotFoundError") {
-      tip.textContent = "Nenhuma câmera foi encontrada.";
+    } else if (err && err.name === "NotFoundError") {
+      tip.textContent = "Não foi encontrada uma câmera disponível neste aparelho.";
 
     } else {
-      tip.textContent = "Não foi possível iniciar a câmera. Verifique as permissões do navegador e tente novamente.";
+      tip.textContent = "Não foi possível abrir a câmera. Confira a permissão e tente novamente pelo GitHub Pages.";
     }
   }
 }
 
-// LEITURA DOS GESTOS
+// RECONHECIMENTO DOS GESTOS
 function onHandResults(results) {
   if (
     !results.multiHandLandmarks ||
