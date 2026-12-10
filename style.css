@@ -1,7 +1,5 @@
 
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 :root {
   color-scheme: dark;
@@ -12,15 +10,18 @@ html, body {
   margin: 0;
   width: 100%;
   height: 100%;
+  min-height: 100%;
   overflow: hidden;
   background: #030611;
   color: #f4f7ff;
+  overscroll-behavior: none;
 }
 
 #app {
   position: relative;
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
   background: radial-gradient(ellipse at 50% 45%, #101d38 0%, #060b19 48%, #02040b 100%);
 }
@@ -31,6 +32,7 @@ html, body {
   width: 100%;
   height: 100%;
   display: block;
+  outline: none;
 }
 
 .topbar {
@@ -39,13 +41,14 @@ html, body {
   top: 0;
   left: 0;
   right: 0;
-  height: 72px;
+  min-height: 72px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 5vw;
   border-bottom: 1px solid #ffffff12;
-  background: linear-gradient(#050914b8, transparent);
+  background: linear-gradient(#050914d9, transparent);
+  pointer-events: none;
 }
 
 .brand {
@@ -139,6 +142,7 @@ h1 {
   display: grid;
   place-items: center;
   font-size: 19px;
+  flex: 0 0 auto;
 }
 
 .gesture-help b,
@@ -167,17 +171,18 @@ h1 {
 button {
   border: 0;
   border-radius: 8px;
+  min-height: 44px;
   padding: 12px 17px;
   background: #8de5ff;
   color: #06111e;
   font-size: 12px;
   font-weight: 750;
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 button:hover {
   filter: brightness(1.1);
-  transform: translateY(-1px);
 }
 
 button.secondary {
@@ -187,7 +192,7 @@ button.secondary {
 }
 
 .tip {
-  color: #8290a9;
+  color: #a1aec5;
   font-size: 10px;
   line-height: 1.5;
   margin-top: 14px;
@@ -205,7 +210,7 @@ button.secondary {
   transform: scaleX(-1);
   border: 1px solid #ffffff32;
   border-radius: 12px;
-  opacity: .72;
+  opacity: .78;
   background: #080e1c;
 }
 
@@ -217,9 +222,11 @@ button.secondary {
   width: 190px;
   display: flex;
   justify-content: space-between;
+  gap: 6px;
   color: #8fa2bd;
   font-size: 8px;
   letter-spacing: .12em;
+  pointer-events: none;
 }
 
 #handStatus {
@@ -234,76 +241,212 @@ button.secondary {
   left: 0;
   right: 0;
   text-align: center;
-  color: #697894;
+  color: #8190aa;
   font-size: 10px;
   letter-spacing: .08em;
+  pointer-events: none;
 }
 
 @media (max-width: 700px) {
   .topbar {
-    height: 58px;
-    padding: 0 20px;
+    min-height: 54px;
+    padding: 0 16px;
+  }
+
+  .brand {
+    font-size: 11px;
+    letter-spacing: .16em;
+  }
+
+  .status {
+    font-size: 10px;
+    gap: 6px;
   }
 
   .hud {
-    left: 22px;
-    top: 86px;
+    left: 16px;
+    top: 66px;
+    bottom: auto;
     transform: none;
-    width: calc(100% - 44px);
+    width: calc(100% - 32px);
+    padding: 12px 13px 13px;
+    border: 1px solid #ffffff12;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #071124d9, #071124a8);
+    backdrop-filter: blur(8px);
+  }
+
+  .eyebrow {
+    font-size: 8px;
+    letter-spacing: .18em;
   }
 
   h1 {
-    font-size: 32px;
-    margin: 8px 0;
+    font-size: clamp(23px, 7vw, 31px);
+    margin: 6px 0 5px;
   }
 
   #shapeName {
-    margin-bottom: 12px;
+    font-size: 12px;
+    margin: 0 0 10px;
   }
 
   .gesture-help {
     display: flex;
-    gap: 12px;
-    margin-bottom: 14px;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 11px;
   }
 
   .gesture-help > div {
-    gap: 6px;
+    min-width: 0;
+    gap: 5px;
   }
 
   .gesture-icon {
-    width: 30px;
-    height: 30px;
-    font-size: 15px;
+    width: 27px;
+    height: 27px;
+    border-radius: 8px;
+    font-size: 14px;
   }
 
   .gesture-help b {
-    font-size: 10px;
-  }
-
-  .gesture-help small {
     font-size: 9px;
   }
 
+  .gesture-help small {
+    font-size: 8px;
+    line-height: 1.15;
+    margin-top: 2px;
+  }
+
+  .actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  button {
+    width: 100%;
+    min-height: 42px;
+    padding: 10px 8px;
+    font-size: 11px;
+  }
+
+  .tip {
+    font-size: 9px;
+    margin: 8px 0 0;
+    max-width: none;
+  }
+
   #webcam {
-    width: 125px;
-    height: 94px;
-    right: 18px;
-    bottom: 55px;
+    width: 112px;
+    height: 84px;
+    right: 14px;
+    bottom: 43px;
+    border-radius: 9px;
   }
 
   .camera-frame {
-    width: 125px;
-    right: 18px;
-    bottom: 154px;
+    width: 112px;
+    right: 14px;
+    bottom: 132px;
     font-size: 7px;
+    letter-spacing: .06em;
   }
 
   .footer {
-    bottom: 18px;
+    left: 14px;
+    right: auto;
+    bottom: 15px;
+    width: calc(100% - 150px);
     text-align: left;
-    padding-left: 22px;
-    width: 65%;
-    line-height: 1.5;
+    font-size: 8px;
+    line-height: 1.4;
+    letter-spacing: .03em;
+  }
+}
+
+@media (max-width: 900px) and (orientation: landscape) {
+  .topbar {
+    min-height: 44px;
+    padding: 0 14px;
+  }
+
+  .hud {
+    top: 54px;
+    left: 14px;
+    width: min(330px, 43vw);
+    padding: 10px;
+  }
+
+  h1 {
+    font-size: clamp(20px, 4vw, 28px);
+    margin: 5px 0;
+  }
+
+  #shapeName {
+    margin-bottom: 7px;
+  }
+
+  .gesture-help {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px 8px;
+    margin-bottom: 8px;
+  }
+
+  .gesture-icon {
+    width: 25px;
+    height: 25px;
+  }
+
+  .gesture-help small {
+    display: none;
+  }
+
+  .tip {
+    margin-top: 6px;
+  }
+
+  #webcam {
+    width: 100px;
+    height: 75px;
+    right: 12px;
+    bottom: 12px;
+  }
+
+  .camera-frame {
+    width: 100px;
+    right: 12px;
+    bottom: 90px;
+  }
+
+  .footer {
+    display: none;
+  }
+}
+
+@media (max-width: 360px) and (orientation: portrait) {
+  .hud {
+    left: 10px;
+    width: calc(100% - 20px);
+    padding: 10px;
+  }
+
+  .gesture-help {
+    gap: 3px;
+  }
+
+  .gesture-help > div {
+    gap: 3px;
+  }
+
+  .gesture-help b {
+    font-size: 8px;
+  }
+
+  .gesture-help small {
+    font-size: 7px;
   }
 }
