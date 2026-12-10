@@ -2,7 +2,8 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#030611" />
   <title>Gestos 3D — Natal Interativo</title>
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -12,33 +13,56 @@
 
     <section class="topbar">
       <div class="brand"><span class="brand-dot"></span> GESTOS <b>3D</b></div>
-      <div class="status"><span id="statusDot"></span><span id="statusText">Câmera desligada</span></div>
+      <div class="status">
+        <span id="statusDot"></span>
+        <span id="statusText">Câmera desligada</span>
+      </div>
     </section>
 
     <section class="hud">
       <div class="eyebrow">EXPERIÊNCIA INTERATIVA</div>
       <h1>Natal em suas mãos</h1>
       <p id="shapeName">Esfera de partículas</p>
+
       <div class="gesture-help">
-        <div><span class="gesture-icon">✋</span><span><b>Mão aberta</b><small>Espalhar partículas</small></span></div>
-        <div><span class="gesture-icon">🤏</span><span><b>Pinça</b><small>Trocar animação</small></span></div>
-        <div><span class="gesture-icon">☝</span><span><b>Indicador</b><small>Girar a forma</small></span></div>
+        <div>
+          <span class="gesture-icon">✋</span>
+          <span><b>Mão aberta</b><small>Espalhar partículas</small></span>
+        </div>
+        <div>
+          <span class="gesture-icon">🤏</span>
+          <span><b>Pinça</b><small>Trocar animação</small></span>
+        </div>
+        <div>
+          <span class="gesture-icon">☝</span>
+          <span><b>Indicador</b><small>Girar a forma</small></span>
+        </div>
       </div>
+
       <div class="actions">
         <button id="startCamera">Ativar câmera</button>
         <button id="nextShape" class="secondary">Próximo efeito</button>
       </div>
-      <p class="tip" id="tip">Permita o acesso à câmera para controlar as partículas com as mãos.</p>
+
+      <p class="tip" id="tip">
+        Permita o acesso à câmera para controlar as partículas com as mãos.
+      </p>
     </section>
 
-    <video id="webcam" playsinline></video>
-    <div class="camera-frame"><span>VISÃO DA CÂMERA</span><div id="handStatus">Aguardando mão...</div></div>
-    <div class="footer">Mova a mão diante da câmera · Experiência em tempo real</div>
+    <video id="webcam" playsinline muted></video>
+
+    <div class="camera-frame">
+      <span>VISÃO DA CÂMERA</span>
+      <div id="handStatus">Aguardando mão...</div>
+    </div>
+
+    <div class="footer">
+      Mova a mão diante da câmera · Experiência em tempo real
+    </div>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
