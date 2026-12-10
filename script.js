@@ -7,24 +7,9 @@ const handStatus = document.getElementById("handStatus");
 const shapeName = document.getElementById("shapeName");
 const tip = document.getElementById("tip");
 
-// Ajusta a qualidade de acordo com o computador
-const cores = navigator.hardwareConcurrency || 4;
-const memoria = navigator.deviceMemory || 4;
-
-const COUNT = (cores <= 2 || memoria <= 2)
-  ? 1600
-  : (cores <= 4 || memoria <= 4)
-    ? 2400
-    : 3400;
-
-const CAMERA_WIDTH = 320;
-const CAMERA_HEIGHT = 240;
-const MAX_PIXEL_RATIO = 1.25;
-const FRAME_INTERVAL = 1000 / 30;
-
 let scene, camera, renderer, cloud, geometry;
-let positions = [];
-let targets = [];
+let positions = [], targets = [];
+const COUNT = 5200;
 
 let currentShape = 0;
 let spread = 0;
@@ -32,9 +17,6 @@ let targetRotationY = 0;
 let targetRotationX = 0;
 let lastPinch = 0;
 let cameraController = null;
-let handsController = null;
-let lastFrame = 0;
-let cameraStarted = false;
 
 const shapes = [
   { name: "Esfera de partículas", color: 0x8beaff, make: spherePoints },
@@ -42,7 +24,10 @@ const shapes = [
   { name: "Árvore de Natal", color: 0x48ffc0, make: treePoints },
   { name: "Presente mágico", color: 0xff5d83, make: giftPoints },
   { name: "Coração luminoso", color: 0xff83bd, make: heartPoints },
-  { name: "Espiral cósmica", color: 0x9e9aff, make: spiralPoints }
+  { name: "Espiral cósmica", color: 0x9e9aff, make: spiralPoints },
+  { name: "SENAC RORAIMA", color: 0xff8a00, make: senacPoints },
+  { name: "Rena de Natal", color: 0xffb347, make: renaPoints },
+  { name: "ECOLUZ", color: 0x39ff72, make: ecoluzPoints }
 ];
 
 initThree();
@@ -56,7 +41,7 @@ function initThree() {
 
   camera = new THREE.PerspectiveCamera(
     55,
-    window.innerWidth / window.innerHeight,
+    innerWidth / innerHeight,
     0.1,
     100
   );
@@ -65,16 +50,12 @@ function initThree() {
 
   renderer = new THREE.WebGLRenderer({
     canvas,
-    antialias: false,
-    alpha: true,
-    powerPreference: "low-power"
+    antialias: true,
+    alpha: true
   });
 
-  renderer.setPixelRatio(
-    Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO)
-  );
-
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
 
   geometry = new THREE.BufferGeometry();
 
@@ -83,16 +64,16 @@ function initThree() {
 
   positions.set(targets);
 
-  const positionAttribute = new THREE.BufferAttribute(positions, 3);
-  positionAttribute.setUsage(THREE.DynamicDrawUsage);
-
-  geometry.setAttribute("position", positionAttribute);
+  geometry.setAttribute(
+    "position",
+    new THREE.BufferAttribute(positions, 3)
+  );
 
   const material = new THREE.PointsMaterial({
     color: shapes[0].color,
-    size: 0.04,
+    size: 0.035,
     transparent: true,
-    opacity: 0.92,
+    opacity: 0.95,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
     sizeAttenuation: true
@@ -105,10 +86,9 @@ function initThree() {
 }
 
 function onResize() {
-  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
-
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setSize(innerWidth, innerHeight);
 }
 
 function nextShape() {
@@ -121,30 +101,27 @@ function nextShape() {
   shapeName.textContent = shapes[currentShape].name;
 }
 
-function animate(now = 0) {
+function animate() {
   requestAnimationFrame(animate);
-
-  // Limita o processamento gráfico a aproximadamente 30 FPS
-  if (now - lastFrame < FRAME_INTERVAL) return;
-
-  lastFrame = now;
 
   const p = geometry.attributes.position.array;
   const time = performance.now() * 0.001;
-  const expand = 1 + spread * 1.9;
 
   for (let i = 0; i < COUNT; i++) {
     const k = i * 3;
 
-    const wobble = Math.sin(time * 1.6 + i * 0.07) * 0.008;
+    const expand = 1 + spread * 1.9;
 
-    const tx = targets[k] * expand;
-    const ty = targets[k + 1] * expand;
+    const wobble = Math.sin(time * 1.6 + i * 0.07) * 0.018;
+    const glow = 1 + Math.sin(time * 3 + i * 0.1) * 0.025;
+
+    const tx = targets[k] * expand * glow;
+    const ty = targets[k + 1] * expand * glow;
     const tz = targets[k + 2] * expand;
 
-    p[k] += (tx + wobble - p[k]) * 0.09;
-    p[k + 1] += (ty - p[k + 1]) * 0.09;
-    p[k + 2] += (tz - p[k + 2]) * 0.09;
+    p[k] += (tx + wobble - p[k]) * 0.075;
+    p[k + 1] += (ty + wobble - p[k + 1]) * 0.075;
+    p[k + 2] += (tz - p[k + 2]) * 0.075;
   }
 
   geometry.attributes.position.needsUpdate = true;
@@ -263,7 +240,6 @@ function heartPoints(n) {
     const s = Math.sqrt(Math.random());
 
     const x = 16 * Math.pow(Math.sin(t), 3) / 10;
-
     const y = (
       13 * Math.cos(t) -
       5 * Math.cos(2 * t) -
@@ -284,8 +260,8 @@ function spiralPoints(n) {
   const a = new Float32Array(n * 3);
 
   for (let i = 0; i < n; i++) {
-    const t = (i / n) * Math.PI * 14;
-    const r = 0.12 + (i / n) * 2.1;
+    const t = i / n * Math.PI * 14;
+    const r = 0.12 + i / n * 2.1;
 
     a[i * 3] = Math.cos(t) * r;
     a[i * 3 + 1] = (i / n - 0.5) * 2.6;
@@ -295,63 +271,289 @@ function spiralPoints(n) {
   return a;
 }
 
-// CÂMERA E RECONHECIMENTO DE MÃOS
-async function startCamera() {
-  if (cameraStarted) return;
+// SENAC RORAIMA
+function senacPoints(n) {
+  const c = document.createElement("canvas");
+  c.width = 1000;
+  c.height = 400;
 
+  const ctx = c.getContext("2d");
+
+  ctx.fillStyle = "white";
+  ctx.font = "bold 105px Arial";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  ctx.fillText("SENAC", 500, 150);
+
+  ctx.font = "bold 75px Arial";
+  ctx.fillText("RORAIMA", 500, 270);
+
+  const data = ctx.getImageData(0, 0, 1000, 400).data;
+  const pixels = [];
+
+  for (let y = 0; y < 400; y += 2) {
+    for (let x = 0; x < 1000; x += 2) {
+      if (data[(y * 1000 + x) * 4 + 3] > 100) {
+        pixels.push({ x, y });
+      }
+    }
+  }
+
+  const a = new Float32Array(n * 3);
+
+  for (let i = 0; i < n; i++) {
+    const pixel = pixels[Math.floor(Math.random() * pixels.length)];
+
+    a[i * 3] = (pixel.x - 500) / 120;
+    a[i * 3 + 1] = (200 - pixel.y) / 120;
+    a[i * 3 + 2] = (Math.random() - 0.5) * 0.25;
+  }
+
+  return a;
+}
+
+// RENA DE CORPO INTEIRO, VISTA DE LADO
+function renaPoints(n) {
+  const c = document.createElement("canvas");
+  c.width = 1000;
+  c.height = 500;
+
+  const ctx = c.getContext("2d");
+
+  ctx.fillStyle = "#fff";
+  ctx.strokeStyle = "#fff";
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  // Corpo
+  ctx.beginPath();
+  ctx.ellipse(445, 270, 165, 72, -0.04, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Quadril e peito
+  ctx.beginPath();
+  ctx.ellipse(325, 270, 65, 68, 0, 0, Math.PI * 2);
+  ctx.ellipse(555, 275, 65, 67, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Pescoço
+  ctx.beginPath();
+  ctx.moveTo(550, 235);
+  ctx.quadraticCurveTo(610, 190, 650, 135);
+  ctx.quadraticCurveTo(680, 115, 710, 145);
+  ctx.lineTo(675, 265);
+  ctx.quadraticCurveTo(620, 295, 570, 300);
+  ctx.closePath();
+  ctx.fill();
+
+  // Cabeça
+  ctx.beginPath();
+  ctx.ellipse(700, 130, 58, 43, -0.18, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Focinho
+  ctx.beginPath();
+  ctx.moveTo(735, 135);
+  ctx.quadraticCurveTo(780, 135, 805, 160);
+  ctx.quadraticCurveTo(780, 180, 745, 165);
+  ctx.closePath();
+  ctx.fill();
+
+  // Orelha
+  ctx.beginPath();
+  ctx.ellipse(655, 92, 13, 31, -0.8, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Cauda
+  ctx.beginPath();
+  ctx.moveTo(290, 255);
+  ctx.quadraticCurveTo(260, 225, 235, 238);
+  ctx.quadraticCurveTo(245, 265, 290, 278);
+  ctx.fill();
+
+  // Galhadas
+  ctx.lineWidth = 12;
+
+  ctx.beginPath();
+
+  ctx.moveTo(675, 100);
+  ctx.quadraticCurveTo(660, 70, 645, 38);
+  ctx.moveTo(660, 70);
+  ctx.lineTo(625, 60);
+  ctx.moveTo(653, 55);
+  ctx.lineTo(665, 25);
+  ctx.moveTo(645, 38);
+  ctx.lineTo(620, 18);
+
+  ctx.moveTo(710, 98);
+  ctx.quadraticCurveTo(730, 65, 745, 30);
+  ctx.moveTo(730, 65);
+  ctx.lineTo(765, 55);
+  ctx.moveTo(738, 45);
+  ctx.lineTo(730, 12);
+  ctx.moveTo(745, 30);
+  ctx.lineTo(775, 15);
+
+  ctx.stroke();
+
+  // Patas
+  ctx.lineWidth = 17;
+
+  ctx.beginPath();
+
+  ctx.moveTo(335, 315);
+  ctx.lineTo(320, 375);
+  ctx.lineTo(305, 445);
+
+  ctx.moveTo(390, 320);
+  ctx.lineTo(410, 375);
+  ctx.lineTo(405, 445);
+
+  ctx.moveTo(535, 315);
+  ctx.lineTo(525, 380);
+  ctx.lineTo(520, 445);
+
+  ctx.moveTo(580, 300);
+  ctx.lineTo(605, 375);
+  ctx.lineTo(615, 445);
+
+  ctx.stroke();
+
+  // Cascos
+  ctx.lineWidth = 19;
+
+  ctx.beginPath();
+
+  ctx.moveTo(292, 450);
+  ctx.lineTo(316, 450);
+
+  ctx.moveTo(395, 450);
+  ctx.lineTo(420, 450);
+
+  ctx.moveTo(510, 450);
+  ctx.lineTo(535, 450);
+
+  ctx.moveTo(605, 450);
+  ctx.lineTo(630, 450);
+
+  ctx.stroke();
+
+  // Olho
+  ctx.beginPath();
+  ctx.arc(710, 125, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  const data = ctx.getImageData(0, 0, 1000, 500).data;
+  const pixels = [];
+
+  for (let y = 0; y < 500; y += 2) {
+    for (let x = 0; x < 1000; x += 2) {
+      if (data[(y * 1000 + x) * 4 + 3] > 100) {
+        pixels.push({ x, y });
+      }
+    }
+  }
+
+  const a = new Float32Array(n * 3);
+
+  for (let i = 0; i < n; i++) {
+    const pixel = pixels[Math.floor(Math.random() * pixels.length)];
+
+    a[i * 3] = (pixel.x - 500) / 125;
+    a[i * 3 + 1] = (250 - pixel.y) / 125;
+    a[i * 3 + 2] = (Math.random() - 0.5) * 0.5;
+  }
+
+  return a;
+}
+
+// ECOLUZ: NOME EM PARTÍCULAS VERDES
+function ecoluzPoints(n) {
+  const c = document.createElement("canvas");
+  c.width = 1200;
+  c.height = 400;
+
+  const ctx = c.getContext("2d");
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 175px Arial";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  ctx.fillText("ECOLUZ", 600, 200);
+
+  const data = ctx.getImageData(0, 0, 1200, 400).data;
+  const pixels = [];
+
+  for (let y = 0; y < 400; y += 2) {
+    for (let x = 0; x < 1200; x += 2) {
+      if (data[(y * 1200 + x) * 4 + 3] > 100) {
+        pixels.push({ x, y });
+      }
+    }
+  }
+
+  const a = new Float32Array(n * 3);
+
+  for (let i = 0; i < n; i++) {
+    const pixel = pixels[Math.floor(Math.random() * pixels.length)];
+
+    a[i * 3] = (pixel.x - 600) / 115;
+    a[i * 3 + 1] = (200 - pixel.y) / 115;
+    a[i * 3 + 2] = (Math.random() - 0.5) * 0.4;
+  }
+
+  return a;
+}
+
+// CÂMERA E RECONHECIMENTO DE GESTOS
+async function startCamera() {
   if (!window.Hands || !window.Camera) {
     tip.textContent =
-      "Não foi possível carregar o reconhecimento de mãos. Verifique sua internet.";
-
+      "Não foi possível carregar o reconhecimento de mãos. Verifique sua conexão.";
     return;
   }
 
   try {
     tip.textContent = "Solicitando acesso à câmera...";
 
-    handsController = new Hands({
+    const hands = new Hands({
       locateFile: file =>
         `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
     });
 
-    handsController.setOptions({
+    hands.setOptions({
       maxNumHands: 1,
-      modelComplexity: 0,
+      modelComplexity: 1,
       minDetectionConfidence: 0.65,
       minTrackingConfidence: 0.6
     });
 
-    handsController.onResults(onHandResults);
+    hands.onResults(onHandResults);
 
     cameraController = new Camera(video, {
       onFrame: async () => {
-        if (handsController) {
-          await handsController.send({ image: video });
-        }
+        await hands.send({ image: video });
       },
-      width: CAMERA_WIDTH,
-      height: CAMERA_HEIGHT
+      width: 640,
+      height: 480
     });
 
     await cameraController.start();
 
-    cameraStarted = true;
-
     statusText.textContent = "Câmera ativa";
     statusDot.classList.add("live");
-
-    tip.textContent =
-      "Câmera ativa! Mostre uma mão para começar.";
+    tip.textContent = "Câmera ativa! Mostre uma mão para começar.";
 
   } catch (err) {
     console.error(err);
 
     tip.textContent =
-      "Não foi possível abrir a câmera. Permita o acesso no navegador e utilize HTTPS ou localhost.";
+      "Não foi possível abrir a câmera. Use localhost e permita o acesso.";
   }
 }
 
-// INTERPRETAÇÃO DOS GESTOS
 function onHandResults(results) {
   if (
     !results.multiHandLandmarks ||
@@ -380,9 +582,7 @@ function onHandResults(results) {
   let open = 0;
 
   tips.forEach((id, i) => {
-    if (lm[id].y < lm[bases[i]].y) {
-      open++;
-    }
+    if (lm[id].y < lm[bases[i]].y) open++;
   });
 
   const isOpen = open >= 3;
